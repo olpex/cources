@@ -98,7 +98,7 @@ export function CoursesLanding() {
     closeAllModules,
     openAllModules,
     applyDoc,
-    resetAll,
+    reloadRemote,
     moveCourse,
   } = useContent(isTeacher);
   const allowedKeys = useMemo(() => allowedAssistantKeys(courses), [courses]);
@@ -992,14 +992,14 @@ export function CoursesLanding() {
                 variant="outline"
                 onClick={() =>
                   setConfirm({
-                    title: "Скинути до початкового вмісту?",
-                    description: "Усі ваші зміни буде втрачено.",
-                    action: resetAll,
+                    title: "Скасувати незбережені зміни?",
+                    description: "Буде завантажено поточний вміст зі спільної бази.",
+                    action: reloadRemote,
                   })
                 }
               >
                 <RotateCcw className="size-4" />
-                Скинути зміни
+                Скасувати зміни
               </Button>
             )}
           </div>
