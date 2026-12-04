@@ -4,6 +4,7 @@ import { extractDocId, type ParsedDoc, type ParsedSlide } from "@/lib/gdocs-pars
 import { supabase } from "@/integrations/supabase/client";
 import { formatPracticalTask } from "@/lib/practical-format";
 import { shortPracticalTopic } from "@/lib/practical-label";
+import { countModules, isSuspiciousShrink } from "@/lib/content-guard";
 
 
 export type ModuleItem = {
@@ -113,15 +114,30 @@ function legacyLocal(): CourseItem[] | null {
   }
 }
 
-async function fetchRemote(): Promise<CourseItem[] | null> {
-  const { data, error } = await supabase
-    .from("site_content")
-    .select("data")
-    .eq("id", ROW_ID)
-    .maybeSingle();
-  if (error || !data) return null;
-  const parsed = data.data as unknown as CourseItem[];
-  return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+/**
+ * A failed read is NOT an empty database. Treating the two the same once wiped
+ * the shared row: the app fell back to the built-in seed and published it.
+ */
+type RemoteRead =
+  | { status: "ok"; courses: CourseItem[] }
+  | { status: "empty" }
+  | { status: "error"; message: string };
+
+async function fetchRemote(): Promise<RemoteRead> {
+  try {
+    const { data, error } = await supabase
+      .from("site_content")
+      .select("data")
+      .eq("id", ROW_ID)
+      .maybeSingle();
+    if (error) return { status: "error", message: error.message };
+    if (!data) return { status: "empty" };
+    const parsed = data.data as unknown as CourseItem[];
+    if (!Array.isArray(parsed) || parsed.length === 0) return { status: "empty" };
+    return { status: "ok", courses: parsed };
+  } catch (e) {
+    return { status: "error", message: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 async function saveRemote(courses: CourseItem[]) {
@@ -291,19 +307,40 @@ function mergeDoc(course: CourseItem | null, doc: ParsedDoc, url: string, scope:
 export function useContent(canEdit = false) {
   const [courses, setCourses] = useState<CourseItem[]>(seed);
   const [hydrated, setHydrated] = useState(false);
-  const [remoteEmpty, setRemoteEmpty] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const dirty = useRef(false);
   const canEditRef = useRef(canEdit);
   canEditRef.current = canEdit;
+  /** Modules confirmed in the shared row — the baseline for the overwrite guard. */
+  const knownModules = useRef(0);
+  /** Remote read failed: never publish local content in that state. */
+  const readFailed = useRef(false);
+  /** Explicit destructive actions (delete a course, reset) bypass the shrink guard. */
+  const allowShrink = useRef(false);
 
   useEffect(() => {
     let active = true;
     void (async () => {
       const remote = await fetchRemote();
       if (!active) return;
-      setCourses(remote ?? legacyLocal() ?? seed());
-      setRemoteEmpty(!remote);
+      if (remote.status === "ok") {
+        setCourses(remote.courses);
+        knownModules.current = countModules(remote.courses);
+        readFailed.current = false;
+      } else if (remote.status === "empty") {
+        // The shared row really is empty — offer the bundled content, but do not
+        // publish it until the teacher signs in (unchanged behaviour).
+        setCourses(legacyLocal() ?? seed());
+        knownModules.current = 0;
+        readFailed.current = false;
+      } else {
+        // Keep what we have locally on screen, but block every write: the remote
+        // content is unknown, so any save would overwrite it blindly.
+        readFailed.current = true;
+        setStorageError(
+          "Не вдалося прочитати спільну базу. Зміни заблоковано, щоб не перезаписати матеріали — перезавантажте сторінку.",
+        );
+      }
       setHydrated(true);
     })();
     return () => {
@@ -311,19 +348,41 @@ export function useContent(canEdit = false) {
     };
   }, []);
 
-  // First teacher to sign in publishes the local content into the shared database.
+  // First teacher to sign in publishes the local content — only into a genuinely
+  // empty row, never after a failed read.
   useEffect(() => {
-    if (!hydrated || !remoteEmpty || !canEdit) return;
-    setRemoteEmpty(false);
-    saveRemote(courses).catch(() => setRemoteEmpty(true));
-  }, [hydrated, remoteEmpty, canEdit, courses]);
+    if (!hydrated || readFailed.current || !canEdit) return;
+    if (knownModules.current > 0) return;
+    if (countModules(courses) === 0) return;
+    knownModules.current = countModules(courses);
+    saveRemote(courses).catch(() =>
+      setStorageError("Не вдалося зберегти зміни у спільній базі. Перевірте вхід і зв'язок."),
+    );
+  }, [hydrated, canEdit, courses]);
 
 
   useEffect(() => {
     if (!hydrated || !dirty.current || !canEditRef.current) return;
+    if (readFailed.current) {
+      setStorageError(
+        "Не вдалося прочитати спільну базу. Зміни не збережено, щоб не втратити матеріали — перезавантажте сторінку.",
+      );
+      return;
+    }
+    const nextModules = countModules(courses);
+    if (!allowShrink.current && isSuspiciousShrink(knownModules.current, nextModules)) {
+      setStorageError(
+        `Захист від втрати даних: у спільній базі ${knownModules.current} модулів, а зберігається ${nextModules}. Зміни не записано. Перезавантажте сторінку; якщо це навмисно — видаляйте модулі по одному.`,
+      );
+      return;
+    }
     const t = window.setTimeout(() => {
+      allowShrink.current = false;
       saveRemote(courses)
-        .then(() => setStorageError(null))
+        .then(() => {
+          knownModules.current = nextModules;
+          setStorageError(null);
+        })
         .catch(() =>
           setStorageError("Не вдалося зберегти зміни у спільній базі. Перевірте вхід і зв'язок."),
         );
@@ -353,6 +412,7 @@ export function useContent(canEdit = false) {
 
   const removeCourse = useCallback(
     (id: string) => {
+      allowShrink.current = true;
       mutate((prev) => prev.filter((c) => c.id !== id));
     },
     [mutate],
@@ -466,7 +526,25 @@ export function useContent(canEdit = false) {
     [mutate],
   );
 
-  const resetAll = useCallback(() => mutate(() => seed()), [mutate]);
+  /**
+   * Discard unsaved local edits by reloading the shared row.
+   * It must never publish the bundled seed: the seed is a stale 9-module copy and
+   * writing it here used to wipe the real content.
+   */
+  const reloadRemote = useCallback(async () => {
+    const remote = await fetchRemote();
+    if (remote.status !== "ok") {
+      setStorageError(
+        "Не вдалося прочитати спільну базу — зміни не скинуто. Перевірте зв'язок і спробуйте ще раз.",
+      );
+      return;
+    }
+    dirty.current = false;
+    allowShrink.current = false;
+    knownModules.current = countModules(remote.courses);
+    setCourses(remote.courses);
+    setStorageError(null);
+  }, []);
 
 
   return {
@@ -483,6 +561,6 @@ export function useContent(canEdit = false) {
     closeAllModules,
     openAllModules,
     applyDoc,
-    resetAll,
+    reloadRemote,
   };
 }
