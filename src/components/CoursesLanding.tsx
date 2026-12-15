@@ -639,7 +639,7 @@ export function CoursesLanding() {
                       Перейти до форуму
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" size="sm">
+                  <Button asChild variant="forum" size="sm">
                     <Link to="/news">
                       <Rss />
                       Оголошення
