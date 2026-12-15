@@ -28,10 +28,15 @@ async function submit(options: { answer?: string; document?: string; links?: str
     } }) },
     from: () => ({ update: (value: Record<string, unknown>) => ({ eq: async () => { updates.push(value); return {}; } }) }),
   };
-  const supabase = { from: () => ({
-    select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { data: [{ id: "course", title: "Курс", modules: [{ id: "module", title: "Модуль", practicalTask: "Виконайте завдання" }] }] } }) }) }),
-    insert: () => ({ select: () => ({ single: async () => ({ data: { id: "submission" }, error: null }) }) }),
-  }) };
+  const content = [{ id: "course", title: "Курс", modules: [{ id: "module", title: "Модуль", practicalTask: "Виконайте завдання" }] }];
+  const supabase = {
+    // Вміст курсу тепер видає RPC з перевіркою прав; прямий select лишився відкатом.
+    rpc: async () => ({ data: content, error: null }),
+    from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { data: content } }) }) }),
+      insert: () => ({ select: () => ({ single: async () => ({ data: { id: "submission" }, error: null }) }) }),
+    }),
+  };
   const builder = () => ({ middleware() { return this; }, inputValidator() { return this; }, handler(fn: unknown) { return fn; } });
   const handler = loadHandler(builder, {}, async (...args: unknown[]) => { emails.push(args); }, async (url: string, init?: RequestInit) => {
     if (!url.includes("integrate.api.nvidia.com")) return new Response("Sign in", { headers: { "content-type": "text/html" } });
