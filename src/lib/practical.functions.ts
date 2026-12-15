@@ -192,8 +192,15 @@ export const submitPractical = createServerFn({ method: "POST" })
     const name = data.studentName || meta["full_name"] || meta["name"] || email;
     if (data.files.some((f) => !f.path.startsWith(`${userId}/`))) throw new Error("Невірний файл");
 
-    const { data: content } = await supabase.from("site_content").select("data").eq("id", "main").maybeSingle();
-    const courses = (content?.data ?? []) as unknown as {
+    // Вміст курсу беремо через функцію з перевіркою прав (прямий select закритий).
+    let contentData: unknown = null;
+    const gated = await supabase.rpc("read_course_content");
+    if (!gated.error) contentData = gated.data;
+    else {
+      const legacy = await supabase.from("site_content").select("data").eq("id", "main").maybeSingle();
+      contentData = legacy.data?.data ?? null;
+    }
+    const courses = (contentData ?? []) as unknown as {
       id: string;
       title: string;
       modules: {
