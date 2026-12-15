@@ -125,6 +125,15 @@ type RemoteRead =
 
 async function fetchRemote(): Promise<RemoteRead> {
   try {
+    // Вміст видає функція з перевіркою прав: гість отримує лише картки курсів
+    // (назва, опис), слухач — повний вміст своїх курсів, викладач — усіх.
+    const gated = await supabase.rpc("read_course_content");
+    if (!gated.error) {
+      const parsed = (gated.data ?? []) as unknown as CourseItem[];
+      if (!Array.isArray(parsed) || parsed.length === 0) return { status: "empty" };
+      return { status: "ok", courses: parsed };
+    }
+    // Функції ще немає в базі (міграцію не застосовано) — читаємо таблицю, як раніше.
     const { data, error } = await supabase
       .from("site_content")
       .select("data")
