@@ -23,6 +23,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -51,6 +52,7 @@ export type Database = {
           sent_count: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           course_id: string
@@ -80,6 +82,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -104,6 +107,7 @@ export type Database = {
           email: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -125,6 +129,7 @@ export type Database = {
           sent_count: number
           subject: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           course_id?: string | null
@@ -154,6 +159,7 @@ export type Database = {
           is_teacher: boolean
           thread_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           author_name?: string
@@ -198,6 +204,7 @@ export type Database = {
           is_private: boolean
           title: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           author_name?: string
@@ -234,7 +241,7 @@ export type Database = {
           created_at: string
           email: string
           feedback: string | null
-          files: Json
+          files: NonNullable<Json>
           has_image: boolean
           id: string
           links: string
@@ -245,6 +252,7 @@ export type Database = {
           teacher_score: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_score?: number | null
           answer?: string
@@ -252,7 +260,7 @@ export type Database = {
           created_at?: string
           email: string
           feedback?: string | null
-          files?: Json
+          files?: NonNullable<Json>
           has_image?: boolean
           id?: string
           links?: string
@@ -270,7 +278,7 @@ export type Database = {
           created_at?: string
           email?: string
           feedback?: string | null
-          files?: Json
+          files?: NonNullable<Json>
           has_image?: boolean
           id?: string
           links?: string
@@ -285,19 +293,131 @@ export type Database = {
       }
       site_content: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           updated_at?: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      student_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          course_id: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          full_name: string
+          id: string
+          role: string
+          used_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          course_id?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          full_name?: string
+          id?: string
+          role?: string
+          used_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          course_id?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          full_name?: string
+          id?: string
+          role?: string
+          used_at?: string | null
+        }
+        Relationships: []
+      }
+      student_devices: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          email: string
+          id: string
+          last_seen_at: string
+          revoked_at: string | null
+          role: string
+          token_hash: string
+          user_agent: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          email: string
+          id?: string
+          last_seen_at?: string
+          revoked_at?: string | null
+          role?: string
+          token_hash: string
+          user_agent?: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          email?: string
+          id?: string
+          last_seen_at?: string
+          revoked_at?: string | null
+          role?: string
+          token_hash?: string
+          user_agent?: string
+        }
+        Relationships: []
+      }
+      student_registrations: {
+        Row: {
+          course_id: string
+          created_at: string
+          email: string
+          ended_at: string | null
+          full_name: string
+          id: string
+          note: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          course_id: string
+          created_at?: string
+          email: string
+          ended_at?: string | null
+          full_name?: string
+          id?: string
+          note?: string
+          status?: string
+        }
+        Update: {
+          course_id?: string
+          created_at?: string
+          email?: string
+          ended_at?: string | null
+          full_name?: string
+          id?: string
+          note?: string
+          status?: string
         }
         Relationships: []
       }
@@ -307,6 +427,7 @@ export type Database = {
           created_at: string
           email: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -325,6 +446,7 @@ export type Database = {
           created_at: string
           email: string
         }
+        ComputedFields: never
         Insert: {
           course_id: string
           created_at?: string
@@ -342,6 +464,7 @@ export type Database = {
           created_at: string
           email: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -359,6 +482,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -388,6 +512,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -416,7 +541,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_banned: { Args: never; Returns: boolean }
+      is_banned: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_sub_blocked: { Args: { _course_id: string }; Returns: boolean }
       practical_scores: {
         Args: { _course_id: string }
@@ -429,6 +554,15 @@ export type Database = {
           student_name: string
         }[]
       }
+      student_active_course: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      student_has_registration: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      student_is_teacher_email: { Args: { _email: string }; Returns: boolean }
       thread_open: { Args: { _thread_id: string }; Returns: boolean }
     }
     Enums: {
