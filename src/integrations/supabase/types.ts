@@ -533,7 +533,7 @@ export type Database = {
     }
     Functions: {
       can_view_thread: { Args: { _thread_id: string }; Returns: boolean }
-      read_course_content: { Args: never; Returns: Json }
+      course_card: { Args: { _course: Json }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -554,6 +554,7 @@ export type Database = {
           student_name: string
         }[]
       }
+      read_course_content: { Args: Record<PropertyKey, never>; Returns: Json }
       student_active_course: {
         Args: Record<PropertyKey, never>
         Returns: string
