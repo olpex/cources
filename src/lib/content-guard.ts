@@ -19,3 +19,11 @@ export function countModules(courses: ReadonlyArray<{ modules?: unknown[] }>): n
 export function isSuspiciousShrink(previousModules: number, nextModules: number): boolean {
   return previousModules >= 6 && nextModules < previousModules / 2;
 }
+
+/**
+ * Guests and students receive course cards without modules. Only content read
+ * with teacher rights is complete, so only that copy may be written back.
+ */
+export function mayWriteContent(state: { readFailed: boolean; readAsEditor: boolean }): boolean {
+  return !state.readFailed && state.readAsEditor;
+}

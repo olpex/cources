@@ -4,7 +4,7 @@ import { extractDocId, type ParsedDoc, type ParsedSlide } from "@/lib/gdocs-pars
 import { supabase } from "@/integrations/supabase/client";
 import { formatPracticalTask } from "@/lib/practical-format";
 import { shortPracticalTopic } from "@/lib/practical-label";
-import { countModules, isSuspiciousShrink } from "@/lib/content-guard";
+import { countModules, isSuspiciousShrink, mayWriteContent } from "@/lib/content-guard";
 
 
 export type ModuleItem = {
@@ -326,12 +326,31 @@ export function useContent(canEdit = false) {
   const readFailed = useRef(false);
   /** Explicit destructive actions (delete a course, reset) bypass the shrink guard. */
   const allowShrink = useRef(false);
+  /**
+   * True only when the content on screen was read with teacher rights. A guest or
+   * student read returns course cards without modules; saving that copy would
+   * erase every module, so writes stay blocked until a teacher read completes.
+   */
+  const editorRead = useRef(false);
+  const [editorReady, setEditorReady] = useState(false);
+  /** Newest read wins: a slow guest read must not replace a later teacher read. */
+  const readSeq = useRef(0);
 
   useEffect(() => {
     let active = true;
     void (async () => {
+      const seq = ++readSeq.current;
+      const asEditor = canEditRef.current;
       const remote = await fetchRemote();
       if (!active) return;
+      if (seq !== readSeq.current) {
+        setHydrated(true);
+        return;
+      }
+      if (remote.status !== "error") {
+        editorRead.current = asEditor;
+        setEditorReady(asEditor);
+      }
       if (remote.status === "ok") {
         setCourses(remote.courses);
         knownModules.current = countModules(remote.courses);
@@ -359,15 +378,52 @@ export function useContent(canEdit = false) {
 
   // First teacher to sign in publishes the local content — only into a genuinely
   // empty row, never after a failed read.
+  /**
+   * Re-read the shared content with the current session. Access depends on who
+   * is signed in, so the copy loaded as a guest is stale after sign-in.
+   */
+  const refreshAccess = useCallback(async () => {
+    const seq = ++readSeq.current;
+    const asEditor = canEditRef.current;
+    const remote = await fetchRemote();
+    if (seq !== readSeq.current) return;
+    if (remote.status === "error") {
+      readFailed.current = true;
+      setStorageError(
+        "Не вдалося прочитати спільну базу. Зміни заблоковано, щоб не перезаписати матеріали — перезавантажте сторінку.",
+      );
+      return;
+    }
+    readFailed.current = false;
+    if (remote.status === "ok") {
+      dirty.current = false;
+      allowShrink.current = false;
+      knownModules.current = countModules(remote.courses);
+      setCourses(remote.courses);
+    } else {
+      knownModules.current = 0;
+    }
+    editorRead.current = asEditor;
+    setEditorReady(asEditor);
+    setStorageError(null);
+  }, []);
+
+  // A teacher who signs in on an already loaded page still holds the guest copy:
+  // load the full content before anything can be saved.
   useEffect(() => {
-    if (!hydrated || readFailed.current || !canEdit) return;
+    if (!hydrated || !canEdit || editorRead.current) return;
+    void refreshAccess();
+  }, [hydrated, canEdit, refreshAccess]);
+
+  useEffect(() => {
+    if (!hydrated || readFailed.current || !canEdit || !editorReady) return;
     if (knownModules.current > 0) return;
     if (countModules(courses) === 0) return;
     knownModules.current = countModules(courses);
     saveRemote(courses).catch(() =>
       setStorageError("Не вдалося зберегти зміни у спільній базі. Перевірте вхід і зв'язок."),
     );
-  }, [hydrated, canEdit, courses]);
+  }, [hydrated, canEdit, editorReady, courses]);
 
 
   useEffect(() => {
@@ -375,6 +431,12 @@ export function useContent(canEdit = false) {
     if (readFailed.current) {
       setStorageError(
         "Не вдалося прочитати спільну базу. Зміни не збережено, щоб не втратити матеріали — перезавантажте сторінку.",
+      );
+      return;
+    }
+    if (!mayWriteContent({ readFailed: readFailed.current, readAsEditor: editorRead.current })) {
+      setStorageError(
+        "Повний вміст курсів ще завантажується — цю зміну не збережено. Зачекайте кілька секунд і повторіть.",
       );
       return;
     }
@@ -541,13 +603,18 @@ export function useContent(canEdit = false) {
    * writing it here used to wipe the real content.
    */
   const reloadRemote = useCallback(async () => {
+    const seq = ++readSeq.current;
+    const asEditor = canEditRef.current;
     const remote = await fetchRemote();
+    if (seq !== readSeq.current) return;
     if (remote.status !== "ok") {
       setStorageError(
         "Не вдалося прочитати спільну базу — зміни не скинуто. Перевірте зв'язок і спробуйте ще раз.",
       );
       return;
     }
+    editorRead.current = asEditor;
+    setEditorReady(asEditor);
     dirty.current = false;
     allowShrink.current = false;
     knownModules.current = countModules(remote.courses);
@@ -571,5 +638,6 @@ export function useContent(canEdit = false) {
     openAllModules,
     applyDoc,
     reloadRemote,
+    refreshAccess,
   };
 }

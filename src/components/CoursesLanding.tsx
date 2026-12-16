@@ -99,6 +99,7 @@ export function CoursesLanding() {
     openAllModules,
     applyDoc,
     reloadRemote,
+    refreshAccess,
     moveCourse,
   } = useContent(isTeacher);
   const allowedKeys = useMemo(() => allowedAssistantKeys(courses), [courses]);
@@ -171,6 +172,11 @@ export function CoursesLanding() {
           onReady={(courseId) => {
             setStudentCourseId(courseId);
             setMounted(true);
+            // The page was loaded before sign-in, so the student's course has no
+            // modules yet — read it again with the new session.
+            if (courseId && !courses.find((c) => c.id === courseId)?.modules.length) {
+              void refreshAccess();
+            }
           }}
         />
       )}

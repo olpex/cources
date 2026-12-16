@@ -23,3 +23,4 @@
 - Keep the course assistant in a shared per-course dialog with browser-only requests to the existing external service, explicit course-key mapping and abortable requests; this preserves course context and session history without introducing backend infrastructure or stale cross-course answers.
 - Regression-test the production practical submission handler with isolated storage, NVIDIA and Gmail adapters so attachment reading, partial grading and bounded retries are checked without creating submissions or sending real email.
 - Keep pending registration migration query types in a local type-only extension of the generated database contract, so type refreshes do not break registration code or require editing generated clients; the extension does not apply schema changes.
+- Course content access depends on the signed-in user, so re-read it after sign-in and write back only a copy read with teacher rights; a guest copy has no modules and saving it would erase them.

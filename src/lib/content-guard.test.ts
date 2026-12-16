@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { countModules, isSuspiciousShrink } from "./content-guard";
+import { countModules, isSuspiciousShrink, mayWriteContent } from "./content-guard";
 
 const course = (id: string, modules: number) => ({
   id,
@@ -28,5 +28,12 @@ describe("shared content overwrite guard", () => {
   test("small collections are never blocked", () => {
     assert.equal(isSuspiciousShrink(0, 0), false);
     assert.equal(isSuspiciousShrink(5, 0), false);
+  });
+
+  test("content loaded without teacher rights is never saved", () => {
+    // A teacher who signs in on an open page still holds the guest copy with no modules.
+    assert.equal(mayWriteContent({ readFailed: false, readAsEditor: false }), false);
+    assert.equal(mayWriteContent({ readFailed: true, readAsEditor: true }), false);
+    assert.equal(mayWriteContent({ readFailed: false, readAsEditor: true }), true);
   });
 });
