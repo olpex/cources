@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { RegistrationDatabase } from "@/lib/registration-database";
 import { getRequestHeader, setCookie, deleteCookie, getCookie } from "@tanstack/react-start/server";
 import { sendGmail } from "@/lib/forum.functions";
+import { kyivStamp } from "@/lib/kyiv-time";
 import {
   CONTACT_EMAIL,
   CODE_TTL_MS,
@@ -70,6 +71,47 @@ async function isBanned(email: string) {
 }
 
 type AdminDb = Awaited<ReturnType<typeof admin>>;
+
+/** Where the "somebody joined" notes go: the teacher's own inbox. */
+const TEACHER_NOTIFY_EMAIL = "olppara@gmail.com";
+
+/** Course title for an id, read from the shared content row. */
+async function courseTitle(db: AdminDb, courseId: string) {
+  const { data } = await db.from("site_content").select("data").eq("id", "main").maybeSingle();
+  const list = (data?.data ?? []) as { id?: string; title?: string }[];
+  return list.find((c) => c.id === courseId)?.title?.trim() || courseId;
+}
+
+/**
+ * Tell the teacher the moment somebody joins a course. Mail problems are
+ * logged and swallowed on purpose: they must never cost a student the session
+ * they just earned.
+ */
+async function notifyTeacherJoin(input: {
+  fullName: string;
+  email: string;
+  courseTitle: string;
+  at: Date;
+}) {
+  const who = input.fullName.trim() || "(ім'я не вказано)";
+  try {
+    await sendGmail(
+      TEACHER_NOTIFY_EMAIL,
+      `Новий слухач: ${who} — ${input.courseTitle}`,
+      [
+        `Прізвище та ім'я: ${who}`,
+        `E-mail: ${input.email}`,
+        `Курс: ${input.courseTitle}`,
+        `Приєднався: ${kyivStamp(input.at)} (київський час)`,
+        "",
+        "Лист надіслано автоматично після підтвердження коду входу.",
+      ].join("\n"),
+      { senderName: "Навчальна платформа, реєстрація" },
+    );
+  } catch (e) {
+    console.error("teacher join notification failed", e);
+  }
+}
 
 /**
  * A magic-link token is only accepted by `verifyOtp` with the type Supabase
@@ -360,12 +402,26 @@ export const verifyRegistrationCode = createServerFn({ method: "POST" })
         .eq("course_id", row.course_id)
         .maybeSingle();
       if (!existing) {
-        await db.from("student_registrations").insert({
+        const joinedAt = new Date();
+        const { error: joinErr } = await db.from("student_registrations").insert({
           email,
           course_id: row.course_id,
           full_name: row.full_name,
           status: "active",
+          created_at: joinedAt.toISOString(),
         });
+        // Only a genuinely new pair counts as "joined": re-opens of an existing
+        // registration must not spam the teacher every time a student logs in.
+        if (!joinErr) {
+          await notifyTeacherJoin({
+            fullName: row.full_name ?? "",
+            email,
+            courseTitle: await courseTitle(db, row.course_id),
+            at: joinedAt,
+          });
+        } else {
+          console.error("registration insert failed", joinErr);
+        }
       } else if (existing.status === "active" && row.full_name) {
         await db
           .from("student_registrations")
@@ -537,5 +593,35 @@ export const revokeAllStudents = createServerFn({ method: "POST" })
       .eq("course_id", data.courseId);
     return { ok: true, count: rows?.length ?? 0 };
   });
+
+/** Everyone subscribed to course announcements, with the day they joined. */
+export const listAnnouncementSubscribers = createServerFn({ method: "POST" }).handler(async () => {
+  await requireTeacher();
+  const db = await admin();
+  const [{ data: subs }, { data: regs }] = await Promise.all([
+    db.from("announcement_subscriptions").select("id, course_id, email, name, created_at").order("email"),
+    db.from("student_registrations").select("email, course_id, created_at, status"),
+  ]);
+  // The earliest registration is the real "joined" moment; subscriptions alone
+  // reset their created_at when a student unsubscribes and subscribes again.
+  const joined = new Map<string, { at: string; status: string }>();
+  for (const r of regs ?? []) {
+    const key = `${(r.email ?? "").toLowerCase()}|${r.course_id}`;
+    const prev = joined.get(key);
+    if (!prev || r.created_at < prev.at) joined.set(key, { at: r.created_at, status: r.status });
+  }
+  const items = (subs ?? []).map((s) => {
+    const reg = joined.get(`${(s.email ?? "").toLowerCase()}|${s.course_id}`);
+    return {
+      id: s.id,
+      course_id: s.course_id,
+      email: s.email,
+      name: s.name,
+      joined_at: reg?.at ?? s.created_at,
+      status: reg?.status ?? null,
+    };
+  });
+  return { items };
+});
 
 export { DEVICE_COOKIE };
