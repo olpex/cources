@@ -8,7 +8,8 @@ import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import { useContent } from "@/data/store";
 import { publishAnnouncement } from "@/lib/forum.functions";
-import { getRegistrationState } from "@/lib/registration.functions";
+import { getRegistrationState, listAnnouncementSubscribers } from "@/lib/registration.functions";
+import { kyivStamp } from "@/lib/kyiv-time";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -45,7 +46,14 @@ type Ann = {
   sent_count: number;
   created_at: string;
 };
-type Sub = { id: string; course_id: string; email: string; name: string };
+type Sub = {
+  id: string;
+  course_id: string;
+  email: string;
+  name: string;
+  joined_at?: string | null;
+  status?: string | null;
+};
 
 const fmt = (s: string) =>
   new Date(s).toLocaleString("uk-UA", { dateStyle: "medium", timeStyle: "short" });
@@ -335,13 +343,15 @@ function PublishForm({
 function Subscribers({ courses }: { courses: { id: string; title: string }[] }) {
   const [subs, setSubs] = useState<Sub[]>([]);
   const [show, setShow] = useState(false);
+  const fetchSubs = useServerFn(listAnnouncementSubscribers);
   const load = useCallback(async () => {
-    const { data } = await supabase
-      .from("announcement_subscriptions")
-      .select("id, course_id, email, name")
-      .order("email");
-    setSubs((data as Sub[]) ?? []);
-  }, []);
+    try {
+      const res = await fetchSubs();
+      setSubs((res?.items ?? []) as Sub[]);
+    } catch {
+      toast.error("Не вдалося завантажити підписників");
+    }
+  }, [fetchSubs]);
   useEffect(() => {
     if (show) void load();
   }, [show, load]);
@@ -382,6 +392,12 @@ function Subscribers({ courses }: { courses: { id: string; title: string }[] }) 
                   <li key={s.id} className="flex items-center justify-between gap-2 py-1.5">
                     <span>
                       {s.name} <span className="text-muted-foreground">({s.email})</span>
+                      <span className="block text-xs text-muted-foreground">
+                        приєднався {kyivStamp(s.joined_at)}
+                        {s.status && s.status !== "active"
+                          ? ` · ${s.status === "blocked" ? "заблоковано" : "доступ завершено"}`
+                          : ""}
+                      </span>
                     </span>
                     <Button variant="ghost" size="icon" aria-label="Відписати" onClick={() => void unsub(s)}>
                       <Trash2 className="text-destructive" />
