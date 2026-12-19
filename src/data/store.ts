@@ -24,6 +24,8 @@ export type ModuleItem = {
   summaryUrl?: string;
   /** link to the self-check app shown as "Самоперевірка" */
   selfCheckUrl?: string;
+  /** вбудована самоперевірка (питання з конспекту); має пріоритет над selfCheckUrl */
+  selfCheck?: import("@/lib/self-check").SelfCheck;
   /** link to the Google Form shown as "Тест" */
   testUrl?: string;
   /** task text for AI-graded practical work */

@@ -57,6 +57,8 @@ import { NotesSheet } from "@/components/NotesSheet";
 import { CourseDialog } from "@/components/CourseDialog";
 import { DocViewer, toFormFillUrl, toReadOnlyDocUrl } from "@/components/DocViewer";
 import { PresentationViewer } from "@/components/PresentationViewer";
+import { SelfCheckDialog } from "@/components/SelfCheckDialog";
+import { hasSelfCheck, type SelfCheckQuestion } from "@/lib/self-check";
 import { RegistrationGate } from "@/components/RegistrationGate";
 import { CourseStudents } from "@/components/CourseStudents";
 
@@ -126,6 +128,10 @@ export function CoursesLanding() {
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [viewer, setViewer] = useState<{ title: string; url: string } | null>(null);
   const [docView, setDocView] = useState<{ title: string; url: string } | null>(null);
+  const [selfCheckView, setSelfCheckView] = useState<{
+    title: string;
+    questions: SelfCheckQuestion[];
+  } | null>(null);
 
 
   const runImport = useServerFn(importGoogleDoc);
@@ -824,16 +830,33 @@ export function CoursesLanding() {
                         </Button>
                       )}
 
-                      {m.selfCheckUrl && (
+                      {hasSelfCheck(m.selfCheck) ? (
                         <Button
                           size="sm"
                           onClick={() =>
-                            window.open(m.selfCheckUrl, "_blank", "noopener,noreferrer")
+                            setSelfCheckView({
+                              title: m.title,
+                              questions: (m.selfCheck?.questions ?? []).filter(
+                                (q) => typeof q?.q === "string" && Array.isArray(q.options),
+                              ),
+                            })
                           }
                         >
                           <ListChecks className="size-4" />
                           Самоперевірка
                         </Button>
+                      ) : (
+                        m.selfCheckUrl && (
+                          <Button
+                            size="sm"
+                            onClick={() =>
+                              window.open(m.selfCheckUrl, "_blank", "noopener,noreferrer")
+                            }
+                          >
+                            <ListChecks className="size-4" />
+                            Самоперевірка
+                          </Button>
+                        )
                       )}
 
                       <ModuleMaterials
@@ -1017,6 +1040,13 @@ export function CoursesLanding() {
         url={viewer?.url ?? null}
         open={viewer !== null}
         onOpenChange={(o) => !o && setViewer(null)}
+      />
+
+      <SelfCheckDialog
+        title={selfCheckView?.title ?? ""}
+        questions={selfCheckView?.questions ?? []}
+        open={selfCheckView !== null}
+        onOpenChange={(o) => !o && setSelfCheckView(null)}
       />
 
       <DocViewer
