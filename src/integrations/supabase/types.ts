@@ -310,6 +310,25 @@ export type Database = {
         }
         Relationships: []
       }
+      site_content_backup_20261220: {
+        Row: {
+          data: Json | null
+          id: string | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          data?: Json | null
+          id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          data?: Json | null
+          id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       student_codes: {
         Row: {
           attempts: number
