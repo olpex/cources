@@ -5,12 +5,13 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system definition.
+ * Design system: Material 3 (Google, 2021) — teal seed #006A6A.
  *
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
  *
- * The :root and .dark blocks define the actual color values using oklch.
+ * The :root and .dark blocks hold Material 3 color roles (--md-*) for the
+ * light and dark schemes and map the app's semantic tokens onto them.
  * All colors MUST use oklch format.
  *
  * To add a new semantic color:
@@ -19,8 +20,8 @@
  */
 
 @theme inline {
-  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Roboto", "Google Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Roboto", "Google Sans", ui-sans-serif, system-ui, sans-serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-paper: var(--paper);
@@ -32,21 +33,28 @@
   --color-highlight-foreground: var(--highlight-foreground);
   --color-viber: var(--viber);
   --color-viber-foreground: var(--viber-foreground);
+  --color-viber-container: var(--viber-container);
+  --color-on-viber-container: var(--on-viber-container);
   --color-forum: var(--forum);
   --color-forum-foreground: var(--forum-foreground);
+  --color-forum-container: var(--forum-container);
+  --color-on-forum-container: var(--on-forum-container);
   --color-task: var(--task);
   --color-task-foreground: var(--task-foreground);
-  --shadow-soft: 0 1px 2px oklch(0.25 0.05 190 / 0.06), 0 12px 32px -12px oklch(0.25 0.05 190 / 0.18);
-  --shadow-lift: 0 2px 6px oklch(0.25 0.05 190 / 0.08), 0 24px 48px -18px oklch(0.25 0.05 190 / 0.28);
-  /* Тісніша, «преміальна» геометрія: картки 8–12px, кнопки/поля 4px.
+
+  /* M3 elevation: level 1 (soft) і level 2 (lift) */
+  --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.30), 0 1px 3px 1px oklch(0 0 0 / 0.15);
+  --shadow-lift: 0 1px 2px oklch(0 0 0 / 0.30), 0 2px 6px 2px oklch(0 0 0 / 0.15);
+
+  /* M3 shape scale: XS 4 · S 8 · M 12 · L 16 · XL 28.
      Значення задані явно, бо utilities рахуються від --radius. */
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 12px;
-  --radius-4xl: 14px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 28px;
+  --radius-4xl: 28px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -56,6 +64,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -85,99 +95,167 @@
 
 :root {
   --radius: 0.375rem;
-  --background: oklch(0.985 0.008 95);
-  --foreground: oklch(0.24 0.035 195);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.24 0.035 195);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.24 0.035 195);
-  --primary: oklch(0.44 0.086 193);
-  --primary-foreground: oklch(0.985 0.01 95);
-  --secondary: oklch(0.945 0.018 190);
-  --secondary-foreground: oklch(0.32 0.055 195);
-  --muted: oklch(0.955 0.012 100);
-  --muted-foreground: oklch(0.52 0.026 200);
-  --accent: oklch(0.93 0.035 190);
-  --accent-foreground: oklch(0.3 0.05 195);
-  --brand: oklch(0.44 0.086 193);
-  --brand-foreground: oklch(0.985 0.01 95);
-  --highlight: oklch(0.78 0.145 72);
-  --highlight-foreground: oklch(0.26 0.05 60);
-  --viber: oklch(0.588 0.21 283.77);
-  --viber-foreground: oklch(0.99 0 0);
-  --forum: oklch(0.49 0.18 300);
-  --forum-foreground: oklch(0.99 0 0);
-  --task: oklch(0.63 0.19 52);
-  --task-foreground: oklch(0.99 0 0);
+
+  /* ── Material 3 color roles: light scheme ─────────────────────── */
+  --md-primary: oklch(0.4747 0.0810 194.77);
+  --md-on-primary: oklch(1 0 0);
+  --md-primary-container: oklch(0.9065 0.0831 194.84);
+  --md-on-primary-container: oklch(0.2205 0.0376 194.77);
+  --md-secondary: oklch(0.4797 0.0298 196.20);
+  --md-on-secondary: oklch(1 0 0);
+  --md-secondary-container: oklch(0.9103 0.0295 194.02);
+  --md-on-secondary-container: oklch(0.2194 0.0317 195.09);
+  --md-tertiary: oklch(0.4856 0.0998 83.44);
+  --md-on-tertiary: oklch(1 0 0);
+  --md-tertiary-container: oklch(0.9150 0.0804 80.59);
+  --md-on-tertiary-container: oklch(0.2256 0.0467 80.51);
+  --md-error: oklch(0.5060 0.1927 27.70);
+  --md-on-error: oklch(1 0 0);
+  --md-surface: oklch(0.9811 0.0054 183.03);
+  --md-on-surface: oklch(0.2246 0.0089 196.54);
+  --md-surface-variant: oklch(0.9113 0.0107 196.97);
+  --md-on-surface-variant: oklch(0.3961 0.0131 189.32);
+  --md-outline: oklch(0.5677 0.0120 196.82);
+  --md-outline-variant: oklch(0.8271 0.0121 190.39);
+  --md-surface-container-lowest: oklch(1 0 0);
+  --md-surface-container-low: oklch(0.9653 0.0065 185.27);
+  --md-surface-container: oklch(0.9473 0.0065 185.27);
+  --md-surface-container-high: oklch(0.9315 0.0076 186.88);
+  --md-surface-container-highest: oklch(0.9132 0.0076 186.88);
+
+  /* app tokens → M3 roles */
+  --background: var(--md-surface);
+  --foreground: var(--md-on-surface);
+  --card: var(--md-surface-container-low);
+  --card-foreground: var(--md-on-surface);
+  --popover: var(--md-surface-container);
+  --popover-foreground: var(--md-on-surface);
+  --primary: var(--md-primary);
+  --primary-foreground: var(--md-on-primary);
+  --primary-container: var(--md-primary-container);
+  --on-primary-container: var(--md-on-primary-container);
+  --secondary: var(--md-secondary-container);
+  --secondary-foreground: var(--md-on-secondary-container);
+  --muted: var(--md-surface-container);
+  --muted-foreground: var(--md-on-surface-variant);
+  --accent: var(--md-primary-container);
+  --accent-foreground: var(--md-on-primary-container);
+  --brand: var(--md-primary);
+  --brand-foreground: var(--md-on-primary);
+  --highlight: var(--md-tertiary-container);
+  --highlight-foreground: var(--md-on-tertiary-container);
+  --viber: oklch(0.4955 0.1305 293.71);
+  --viber-foreground: oklch(1 0 0);
+  --viber-container: oklch(0.9183 0.0477 302.83);
+  --on-viber-container: oklch(0.2420 0.1404 286.09);
+  --forum: oklch(0.4904 0.0605 358.45);
+  --forum-foreground: oklch(1 0 0);
+  --forum-container: oklch(0.9184 0.0460 357.58);
+  --on-forum-container: oklch(0.2323 0.0543 358.61);
+  --task: oklch(0.4881 0.1164 58.38);
+  --task-foreground: oklch(1 0 0);
   --paper: oklch(1 0 0);
   --paper-foreground: oklch(0.21 0 0);
   --paper-muted: oklch(0.45 0 0);
   --paper-border: oklch(0.88 0 0);
 
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.905 0.014 190);
-  --input: oklch(0.905 0.014 190);
-  --ring: oklch(0.44 0.086 193);
+  --destructive: var(--md-error);
+  --destructive-foreground: var(--md-on-error);
+  --border: var(--md-outline-variant);
+  --input: var(--md-outline);
+  --ring: var(--md-primary);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0.008 95);
-  --sidebar-foreground: oklch(0.24 0.035 195);
-  --sidebar-primary: oklch(0.44 0.086 193);
-  --sidebar-primary-foreground: oklch(0.985 0.01 95);
-  --sidebar-accent: oklch(0.93 0.035 190);
-  --sidebar-accent-foreground: oklch(0.3 0.05 195);
-  --sidebar-border: oklch(0.905 0.014 190);
-  --sidebar-ring: oklch(0.44 0.086 193);
+  --sidebar: var(--md-surface);
+  --sidebar-foreground: var(--md-on-surface);
+  --sidebar-primary: var(--md-primary);
+  --sidebar-primary-foreground: var(--md-on-primary);
+  --sidebar-accent: var(--md-primary-container);
+  --sidebar-accent-foreground: var(--md-on-primary-container);
+  --sidebar-border: var(--md-outline-variant);
+  --sidebar-ring: var(--md-primary);
 }
 
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  /* ── Material 3 color roles: dark scheme ──────────────────────── */
+  --md-primary: oklch(0.8200 0.0811 194.70);
+  --md-on-primary: oklch(0.3049 0.0521 194.77);
+  --md-primary-container: oklch(0.3872 0.0661 194.77);
+  --md-on-primary-container: oklch(0.9065 0.0831 194.84);
+  --md-secondary: oklch(0.8242 0.0301 193.94);
+  --md-on-secondary: oklch(0.3078 0.0322 192.43);
+  --md-secondary-container: oklch(0.3926 0.0305 195.98);
+  --md-on-secondary-container: oklch(0.9103 0.0295 194.02);
+  --md-tertiary: oklch(0.8285 0.1135 84.68);
+  --md-on-tertiary: oklch(0.3125 0.0644 82.01);
+  --md-tertiary-container: oklch(0.3995 0.0819 84.36);
+  --md-on-tertiary-container: oklch(0.9150 0.0804 80.59);
+  --md-error: oklch(0.8383 0.0891 26.76);
+  --md-on-error: oklch(0.3275 0.1336 27.32);
+  --md-surface: oklch(0.1891 0.0094 184.09);
+  --md-on-surface: oklch(0.9132 0.0076 186.88);
+  --md-surface-variant: oklch(0.3961 0.0131 189.32);
+  --md-on-surface-variant: oklch(0.8271 0.0121 190.39);
+  --md-outline: oklch(0.6540 0.0128 190.28);
+  --md-outline-variant: oklch(0.3961 0.0131 189.32);
+  --md-surface-container-lowest: oklch(0.1630 0.0079 196.40);
+  --md-surface-container-low: oklch(0.2246 0.0089 196.54);
+  --md-surface-container: oklch(0.2417 0.0088 196.59);
+  --md-surface-container-high: oklch(0.2832 0.0085 196.68);
+  --md-surface-container-highest: oklch(0.3272 0.0082 196.76);
+
+  --background: var(--md-surface);
+  --foreground: var(--md-on-surface);
+  --card: var(--md-surface-container-low);
+  --card-foreground: var(--md-on-surface);
+  --popover: var(--md-surface-container);
+  --popover-foreground: var(--md-on-surface);
+  --primary: var(--md-primary);
+  --primary-foreground: var(--md-on-primary);
+  --primary-container: var(--md-primary-container);
+  --on-primary-container: var(--md-on-primary-container);
+  --secondary: var(--md-secondary-container);
+  --secondary-foreground: var(--md-on-secondary-container);
+  --muted: var(--md-surface-container);
+  --muted-foreground: var(--md-on-surface-variant);
+  --accent: var(--md-primary-container);
+  --accent-foreground: var(--md-on-primary-container);
+  --destructive: var(--md-error);
+  --destructive-foreground: var(--md-on-error);
+  --border: var(--md-outline-variant);
+  --input: var(--md-outline);
+  --ring: var(--md-primary);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-  --brand: oklch(0.72 0.09 190);
-  --brand-foreground: oklch(0.16 0.03 195);
-  --highlight: oklch(0.78 0.145 72);
-  --highlight-foreground: oklch(0.2 0.04 60);
-  --viber: oklch(0.66 0.19 283.77);
-  --viber-foreground: oklch(0.16 0.02 285);
-  --forum: oklch(0.57 0.18 300);
-  --forum-foreground: oklch(0.99 0 0);
-  --task: oklch(0.72 0.17 55);
-  --task-foreground: oklch(0.2 0.04 60);
+  --sidebar: var(--md-surface);
+  --sidebar-foreground: var(--md-on-surface);
+  --sidebar-primary: var(--md-primary);
+  --sidebar-primary-foreground: var(--md-on-primary);
+  --sidebar-accent: var(--md-primary-container);
+  --sidebar-accent-foreground: var(--md-on-primary-container);
+  --sidebar-border: var(--md-outline-variant);
+  --sidebar-ring: var(--md-primary);
+  --brand: var(--md-primary);
+  --brand-foreground: var(--md-on-primary);
+  --highlight: var(--md-tertiary-container);
+  --highlight-foreground: var(--md-on-tertiary-container);
+  --viber: oklch(0.8349 0.0946 298.02);
+  --viber-foreground: oklch(0.2420 0.1404 286.09);
+  --viber-container: oklch(0.4103 0.1337 292.71);
+  --on-viber-container: oklch(0.9183 0.0477 302.83);
+  --forum: oklch(0.8407 0.0950 0.08);
+  --forum-foreground: oklch(0.2323 0.0543 358.61);
+  --forum-container: oklch(0.4044 0.0591 359.11);
+  --on-forum-container: oklch(0.9184 0.0460 357.58);
+  --task: oklch(0.8344 0.1125 59.73);
+  --task-foreground: oklch(0.3125 0.0644 82.01);
   --paper: oklch(1 0 0);
   --paper-foreground: oklch(0.21 0 0);
   --paper-muted: oklch(0.45 0 0);
@@ -194,16 +272,17 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    letter-spacing: 0.2px;
   }
 
   h1, h2, h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 500;
+    letter-spacing: 0;
   }
 }
 
+/* M3: пласка поверхня замість градієнтів — глибина через тональні шари. */
 @utility surface-grid {
-  background-image:
-    radial-gradient(circle at 15% 10%, oklch(0.44 0.086 193 / 0.10), transparent 45%),
-    radial-gradient(circle at 85% 0%, oklch(0.78 0.145 72 / 0.14), transparent 40%);
+  background-color: var(--color-background);
 }

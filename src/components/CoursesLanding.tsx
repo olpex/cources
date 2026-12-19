@@ -184,8 +184,8 @@ export function CoursesLanding() {
         <div className="mx-auto max-w-6xl px-6 pt-20 pb-8 sm:pt-28 sm:pb-10">
             <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center gap-2 rounded-full border-2 border-amber-500 bg-amber-50 px-3 py-1.5 shadow-sm dark:bg-amber-950/40">
-                <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 whitespace-nowrap">
+              <div className="flex items-center gap-2 rounded-lg border border-outline-variant bg-background px-3 py-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground whitespace-nowrap">
                   Зв'язок із викладачем:
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -195,7 +195,7 @@ export function CoursesLanding() {
                     size="icon"
                     aria-label="Email: olppara@gmail.com"
                     title="Email: olppara@gmail.com"
-                    className="hover:border-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                    className="hover:bg-accent"
                   >
                     <a href="mailto:olppara@gmail.com">
                       <GmailIcon className="size-4" />
@@ -207,7 +207,7 @@ export function CoursesLanding() {
                     size="icon"
                     aria-label="Viber: +38 097 553 34 45"
                     title="Viber: +38 097 553 34 45"
-                    className="hover:border-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                    className="hover:bg-accent"
                   >
                     <a href="viber://chat?number=%2B380975533445">
                       <ViberIcon />
@@ -219,7 +219,7 @@ export function CoursesLanding() {
                     size="icon"
                     aria-label="Telegram: @User132309"
                     title="Telegram: @User132309"
-                    className="hover:border-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                    className="hover:bg-accent"
                   >
                     <a href="https://t.me/User132309" target="_blank" rel="noopener noreferrer">
                       <TelegramIcon className="size-4" />
@@ -231,7 +231,7 @@ export function CoursesLanding() {
                     size="icon"
                     aria-label="YouTube-канал: @youritperson"
                     title="YouTube-канал: @youritperson"
-                    className="hover:border-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                    className="hover:bg-accent"
                   >
                     <a href="https://www.youtube.com/@youritperson" target="_blank" rel="noopener noreferrer">
                       <YoutubeIcon className="size-4" />
@@ -243,7 +243,7 @@ export function CoursesLanding() {
                     size="icon"
                     aria-label="Персональний сайт викладача: oparashchuk.com"
                     title="Персональний сайт викладача: oparashchuk.com"
-                    className="hover:border-amber-600 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                    className="hover:bg-accent"
                   >
                     <a href="https://oparashchuk.com/" target="_blank" rel="noopener noreferrer">
                       <Globe className="size-4" />
@@ -252,7 +252,7 @@ export function CoursesLanding() {
                 </div>
               </div>
               {isTeacher && (
-                <div className="flex items-center gap-3 rounded-full border border-border bg-card px-4 py-2">
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2">
                   <Switch id="edit-mode" checked={editMode} onCheckedChange={setEditMode} />
                   <Label htmlFor="edit-mode" className="cursor-pointer text-sm">
                     Режим редагування
@@ -282,10 +282,10 @@ export function CoursesLanding() {
             </div>
 
           </div>
-          <h1 className="mt-4 text-4xl font-semibold leading-[1.1] sm:text-6xl">
+          <h1 className="mt-4 text-4xl font-medium leading-[1.1] sm:text-6xl">
             Навчальна платформа викладача
             <br />
-            <span className="text-2xl font-semibold leading-tight sm:text-4xl">
+            <span className="text-2xl font-normal leading-tight text-muted-foreground sm:text-4xl">
               з інформаційних технологій Паращука О. Л.
             </span>
           </h1>
@@ -332,12 +332,12 @@ export function CoursesLanding() {
               </p>
             </div>
           </div>
-          <div className="mt-8 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-            <p className="leading-relaxed text-primary">
+          <div className="mt-8 rounded-2xl border border-transparent bg-highlight p-4 text-highlight-foreground">
+            <p className="leading-relaxed">
               Прошу вас поділитися враженнями від навчання. Ваші відгуки допомагають мені
               вдосконалювати якість викладання. Дякую!
             </p>
-            <Button asChild className="mt-3 bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <Button asChild className="mt-3">
               <a
                 href="https://forms.gle/JrYekGmQTViVPdWV6"
                 target="_blank"
@@ -472,7 +472,7 @@ export function CoursesLanding() {
               </div>
               {edit && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5">
+                  <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
                     <Switch
                       id={`active-${course.id}`}
                       checked={!courseOff}
@@ -887,7 +887,7 @@ export function CoursesLanding() {
 
                       {edit && (
                         <>
-                          <div className="flex items-center gap-2 rounded-full border border-border px-3 py-1">
+                          <div className="flex items-center gap-2 rounded-lg border border-border px-3 py-1">
                             <Switch
                               id={`m-active-${m.id}`}
                               checked={!modOff}
@@ -947,7 +947,7 @@ export function CoursesLanding() {
         })}
       </div>
 
-      <footer className="border-t border-border py-10">
+      <footer className="border-t border-transparent bg-muted py-10">
         <div className="mx-auto max-w-6xl px-6">
           <div className="flex flex-col gap-2">
             <h2 className="text-sm font-semibold uppercase tracking-[0.2em] text-primary/70">
