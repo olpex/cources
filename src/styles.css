@@ -5,7 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design system: Material 3 (Google, 2021) — teal seed #006A6A.
+ * Design system: Material 3 (Google, 2021) — warm paper palette
+ * (pallette.xlsx, колонка «After»): фон #FAF7F2, дія #AD5439,
+ * бренд #4A6B5D, преміум #C2A878, помилка #A3333D.
  *
  * The @theme inline block maps CSS custom properties to Tailwind utility
  * classes (e.g. --color-primary -> bg-primary, text-primary).
@@ -97,31 +99,31 @@
   --radius: 0.375rem;
 
   /* ── Material 3 color roles: light scheme ─────────────────────── */
-  --md-primary: oklch(0.4747 0.0810 194.77);
+  --md-primary: oklch(0.5503 0.1236 37.59); /* Action Accent #AD5439 */
   --md-on-primary: oklch(1 0 0);
-  --md-primary-container: oklch(0.9065 0.0831 194.84);
-  --md-on-primary-container: oklch(0.2205 0.0376 194.77);
-  --md-secondary: oklch(0.4797 0.0298 196.20);
+  --md-primary-container: oklch(0.9201 0.0259 48.42); /* #F4E0D6 */
+  --md-on-primary-container: oklch(0.3104 0.0641 41.26); /* #4B2415 */
+  --md-secondary: oklch(0.4979 0.0444 166.41); /* Brand Accent / Success #4A6B5D */
   --md-on-secondary: oklch(1 0 0);
-  --md-secondary-container: oklch(0.9103 0.0295 194.02);
-  --md-on-secondary-container: oklch(0.2194 0.0317 195.09);
-  --md-tertiary: oklch(0.4856 0.0998 83.44);
-  --md-on-tertiary: oklch(1 0 0);
-  --md-tertiary-container: oklch(0.9150 0.0804 80.59);
-  --md-on-tertiary-container: oklch(0.2256 0.0467 80.51);
-  --md-error: oklch(0.5060 0.1927 27.70);
+  --md-secondary-container: oklch(0.9220 0.0126 164.78); /* #DEE8E3 */
+  --md-on-secondary-container: oklch(0.2979 0.0288 166.30); /* #1F322A */
+  --md-tertiary: oklch(0.7429 0.0709 82.44); /* Premium Detail #C2A878 */
+  --md-on-tertiary: oklch(0.2853 0.0289 72.96); /* #33281A */
+  --md-tertiary-container: oklch(0.9253 0.0291 82.59); /* #F0E5D1 */
+  --md-on-tertiary-container: oklch(0.3227 0.0336 73.62); /* #3E3120 */
+  --md-error: oklch(0.4897 0.1469 19.44); /* Error / Overdue #A3333D */
   --md-on-error: oklch(1 0 0);
-  --md-surface: oklch(0.9811 0.0054 183.03);
-  --md-on-surface: oklch(0.2246 0.0089 196.54);
-  --md-surface-variant: oklch(0.9113 0.0107 196.97);
-  --md-on-surface-variant: oklch(0.3961 0.0131 189.32);
-  --md-outline: oklch(0.5677 0.0120 196.82);
-  --md-outline-variant: oklch(0.8271 0.0121 190.39);
+  --md-surface: oklch(0.9771 0.0074 80.72); /* Primary Background #FAF7F2 */
+  --md-on-surface: oklch(0.2735 0.0127 62.07); /* Primary Text #2C2621 */
+  --md-surface-variant: oklch(0.9222 0.0211 79.09); /* #EDE4D6 */
+  --md-on-surface-variant: oklch(0.5133 0.0148 56.04); /* Secondary Text #6E655F */
+  --md-outline: oklch(0.6004 0.0231 67.36); /* Input Border #8A7E72 */
+  --md-outline-variant: oklch(0.8915 0.0225 80.68); /* Card Border #E3DACB */
   --md-surface-container-lowest: oklch(1 0 0);
-  --md-surface-container-low: oklch(0.9653 0.0065 185.27);
-  --md-surface-container: oklch(0.9473 0.0065 185.27);
-  --md-surface-container-high: oklch(0.9315 0.0076 186.88);
-  --md-surface-container-highest: oklch(0.9132 0.0076 186.88);
+  --md-surface-container-low: oklch(1 0 0); /* Card Surface #FFFFFF */
+  --md-surface-container: oklch(0.9448 0.0160 82.79); /* Sections & Sidebars #F2ECE1 */
+  --md-surface-container-high: oklch(0.9222 0.0211 79.09); /* #EDE4D6 */
+  --md-surface-container-highest: oklch(0.9007 0.0265 82.38); /* #E7DDCB */
 
   /* app tokens → M3 roles */
   --background: var(--md-surface);
@@ -152,12 +154,12 @@
   --forum-foreground: oklch(1 0 0);
   --forum-container: oklch(0.9184 0.0460 357.58);
   --on-forum-container: oklch(0.2323 0.0543 358.61);
-  --task: oklch(0.4881 0.1164 58.38);
+  --task: oklch(0.4979 0.0444 166.41); /* Success #4A6B5D */
   --task-foreground: oklch(1 0 0);
   --paper: oklch(1 0 0);
-  --paper-foreground: oklch(0.21 0 0);
-  --paper-muted: oklch(0.45 0 0);
-  --paper-border: oklch(0.88 0 0);
+  --paper-foreground: oklch(0.2735 0.0127 62.07); /* #2C2621 */
+  --paper-muted: oklch(0.5133 0.0148 56.04); /* #6E655F */
+  --paper-border: oklch(0.8915 0.0225 80.68); /* #E3DACB */
 
   --destructive: var(--md-error);
   --destructive-foreground: var(--md-on-error);
@@ -285,4 +287,10 @@
 /* M3: пласка поверхня замість градієнтів — глибина через тональні шари. */
 @utility surface-grid {
   background-color: var(--color-background);
+}
+
+/* Палітра: Action Hover #9A4A32 для кнопок дії (hover:bg-primary/90 зі шару
+   utilities дає лише 90% прозорості, тому перекриваємо нон-леєрним правилом). */
+.hover\:bg-primary\/90:hover {
+  background-color: oklch(0.5051 0.1134 37.44);
 }
