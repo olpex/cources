@@ -93,12 +93,13 @@ function NewsPage() {
 
   const loadFeed = useCallback(async () => {
     if (!user) return setItems([]);
-    const { data } = await supabase
-      .from("announcements")
-      .select("*")
-      .order("created_at", { ascending: false });
+    // A registered student sees only their own course's announcements; the teacher sees all.
+    if (!isTeacher && !myCourseId) return setItems([]);
+    let query = supabase.from("announcements").select("*").order("created_at", { ascending: false });
+    if (!isTeacher) query = query.eq("course_id", myCourseId!);
+    const { data } = await query;
     setItems((data as Ann[]) ?? []);
-  }, [user]);
+  }, [user, isTeacher, myCourseId]);
 
   const loadSubs = useCallback(async () => {
     if (!user) return setMySubs([]);
@@ -184,7 +185,9 @@ function NewsPage() {
     void loadFeed();
   };
 
-  const visible = items.filter((a) => filter === "all" || a.course_id === filter);
+  const visible = items.filter((a) =>
+    isTeacher ? filter === "all" || a.course_id === filter : a.course_id === myCourseId,
+  );
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-10">
@@ -267,18 +270,24 @@ function NewsPage() {
       <section className="mt-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold">Стрічка</h2>
-          <select
-            className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="all">Усі курси</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
+          {isTeacher ? (
+            <select
+              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="all">Усі курси</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          ) : myCourseId ? (
+            <span className="text-sm text-muted-foreground">
+              Оголошення курсу «{title(myCourseId)}»
+            </span>
+          ) : null}
         </div>
         {visible.length === 0 ? (
           <p className="text-sm text-muted-foreground">Оголошень поки немає.</p>
