@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Rss, Trash2 } from "lucide-react";
@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useContent } from "@/data/store";
 import { publishAnnouncement } from "@/lib/forum.functions";
 import { getRegistrationState, listAnnouncementSubscribers } from "@/lib/registration.functions";
+import { announcementSwitch } from "@/lib/announcement-lock";
 import { kyivStamp } from "@/lib/kyiv-time";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -108,6 +109,30 @@ function NewsPage() {
   useEffect(() => void loadFeed(), [loadFeed]);
   useEffect(() => void loadSubs(), [loadSubs]);
 
+  // A registered student is always subscribed to their own course: the switch is locked on,
+  // so a missing row (an old unsubscribe) is restored automatically.
+  const healRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || !courseKnown || !myCourseId || mySubs.includes(myCourseId)) return;
+    if (healRef.current === myCourseId) return;
+    healRef.current = myCourseId;
+    void supabase
+      .from("announcement_subscriptions")
+      .upsert(
+        {
+          user_id: user.id,
+          course_id: myCourseId,
+          email: (user.email ?? "").toLowerCase(),
+          name:
+            (user.user_metadata?.["full_name"] as string | undefined) ??
+            user.email?.split("@")[0] ??
+            "",
+        },
+        { onConflict: "user_id,course_id" },
+      )
+      .then(() => loadSubs());
+  }, [user, courseKnown, myCourseId, mySubs, loadSubs]);
+
   const signIn = async () => {
     const res = await lovable.auth.signInWithOAuth("google", {
       redirect_uri: `${window.location.origin}/news`,
@@ -117,6 +142,10 @@ function NewsPage() {
 
   const toggle = async (courseId: string) => {
     if (!user) return;
+    if (myCourseId && courseId === myCourseId) {
+      toast.info("Підписка на ваш курс обов'язкова — вимкнути її не можна.");
+      return;
+    }
     if (myCourseId && courseId !== myCourseId) {
       toast.error("Підписка на інший курс недоступна, поки ви навчаєтеся на своєму.");
       return;
@@ -186,12 +215,14 @@ function NewsPage() {
           <h2 className="font-semibold">Підписка на оголошення</h2>
           <p className="mb-3 text-sm text-muted-foreground">
             {myCourseId
-              ? `Ви навчаєтеся на курсі «${title(myCourseId)}», тому оголошення надходять лише з нього. Інші курси доступні після завершення навчання.`
+              ? `Ви навчаєтеся на курсі «${title(myCourseId)}», тому оголошення надходять лише з нього. Підписка на цей курс обов'язкова й вимкнути її не можна. Інші курси доступні після завершення навчання.`
               : `Оберіть курси, оголошення яких хочете отримувати на ${user.email}.`}
           </p>
           <div className="space-y-2">
             {courses.map((c) => {
+              const own = !!myCourseId && c.id === myCourseId;
               const locked = !!myCourseId && c.id !== myCourseId;
+              const state = announcementSwitch(c.id, myCourseId, mySubs.includes(c.id), courseKnown);
               return (
                 <label
                   key={c.id}
@@ -199,11 +230,16 @@ function NewsPage() {
                 >
                   <span>
                     {c.title}
+                    {own && (
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        — ваш курс, підписка обов'язкова
+                      </span>
+                    )}
                     {locked && <span className="ml-2 text-xs">— недоступно</span>}
                   </span>
                   <Switch
-                    checked={locked ? false : mySubs.includes(c.id)}
-                    disabled={locked || !courseKnown}
+                    checked={state.checked}
+                    disabled={state.disabled}
                     onCheckedChange={() => void toggle(c.id)}
                   />
                 </label>
