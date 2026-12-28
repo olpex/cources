@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import { useContent } from "@/data/store";
 import { notifyNewThread, notifyReply, sendBroadcast } from "@/lib/forum.functions";
-import { getRegistrationState } from "@/lib/registration.functions";
+import { forgetDevice, getRegistrationState } from "@/lib/registration.functions";
 import { announcementSwitch } from "@/lib/announcement-lock";
+import { RegistrationGate } from "@/components/RegistrationGate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -72,7 +72,7 @@ const fmt = (s: string) =>
 
 function ForumPage() {
   const { user, isTeacher, loading } = useAuth();
-  const { courses } = useContent(false);
+  const { courses, hydrated } = useContent(false);
   const courseTitle = useCallback(
     (id: string | null) => (id ? courses.find((c) => c.id === id)?.title ?? "Курс" : "Загальне"),
     [courses],
@@ -84,7 +84,10 @@ function ForumPage() {
   const [blocked, setBlocked] = useState<string[]>([]);
   const [banned, setBanned] = useState(false);
   const [myCourseId, setMyCourseId] = useState<string | null>(null);
+  const [stateVersion, setStateVersion] = useState(0);
+  const [gateKey, setGateKey] = useState(0);
   const readRegistrationState = useServerFn(getRegistrationState);
+  const forgetDeviceFn = useServerFn(forgetDevice);
   const [filterCourse, setFilterCourse] = useState("all");
   const [filterCat, setFilterCat] = useState("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -127,14 +130,14 @@ function ForumPage() {
     return () => {
       alive = false;
     };
-  }, [readRegistrationState]);
+  }, [readRegistrationState, stateVersion]);
 
-  const signIn = async () => {
-    setError(null);
-    const res = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/forum`,
-    });
-    if (res.error) setError("Не вдалося увійти через Google");
+  /** Leaving forgets this device, so the next entry goes through the registration code again. */
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    await forgetDeviceFn();
+    setMyCourseId(null);
+    setGateKey((k) => k + 1);
   };
 
   const displayName =
@@ -196,12 +199,17 @@ function ForumPage() {
         вашу пошту. Вхід — лише через обліковий запис Google.
       </p>
 
+      {!loading && !isTeacher && (
+        <RegistrationGate
+          key={gateKey}
+          courses={courses.map((c) => ({ id: c.id, title: c.title, active: c.active }))}
+          loading={!hydrated}
+          onReady={() => setStateVersion((v) => v + 1)}
+        />
+      )}
+
       {loading ? null : !user ? (
-        <div className="mt-8 rounded-2xl border border-border bg-card p-6">
-          <p className="mb-4">Щоб переглядати й писати на форумі, увійдіть через Google.</p>
-          <Button onClick={() => void signIn()}>Увійти через Google</Button>
-          {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
-        </div>
+        <p className="mt-8 text-muted-foreground">Відкривається вікно реєстрації…</p>
       ) : (
         <>
           <p className="mt-4 text-sm text-muted-foreground">
@@ -209,7 +217,7 @@ function ForumPage() {
             {isTeacher && " (викладач)"} ·{" "}
             <button
               className="underline-offset-4 hover:underline"
-              onClick={() => void supabase.auth.signOut()}
+              onClick={() => void signOut()}
             >
               Вийти
             </button>
@@ -228,6 +236,7 @@ function ForumPage() {
                 Отримуйте організаційні повідомлення викладача на {user.email}. Після завершення
                 навчання ви можете відписатися будь-коли.
               </p>
+              {error && <p className="mt-1 text-sm text-destructive">{error}</p>}
               <div className="mt-3 space-y-2">
                 {courses.map((c) => {
                   if (blocked.includes(c.id)) {

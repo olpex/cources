@@ -4,12 +4,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { Rss, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/hooks/useAuth";
 import { useContent } from "@/data/store";
 import { publishAnnouncement } from "@/lib/forum.functions";
-import { getRegistrationState, listAnnouncementSubscribers } from "@/lib/registration.functions";
+import { forgetDevice, getRegistrationState, listAnnouncementSubscribers } from "@/lib/registration.functions";
 import { announcementSwitch } from "@/lib/announcement-lock";
+import { RegistrationGate } from "@/components/RegistrationGate";
 import { kyivStamp } from "@/lib/kyiv-time";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,13 +61,16 @@ const fmt = (s: string) =>
 
 function NewsPage() {
   const { user, isTeacher, loading } = useAuth();
-  const { courses } = useContent(false);
+  const { courses, hydrated } = useContent(false);
   const [items, setItems] = useState<Ann[]>([]);
   const [mySubs, setMySubs] = useState<string[]>([]);
   const [filter, setFilter] = useState("all");
   const [myCourseId, setMyCourseId] = useState<string | null>(null);
   const [courseKnown, setCourseKnown] = useState(false);
+  const [stateVersion, setStateVersion] = useState(0);
+  const [gateKey, setGateKey] = useState(0);
   const readRegistrationState = useServerFn(getRegistrationState);
+  const forgetDeviceFn = useServerFn(forgetDevice);
   const title = (id: string) => courses.find((c) => c.id === id)?.title ?? "Курс";
 
   // A registered student may subscribe to one course only — the one they
@@ -86,7 +89,7 @@ function NewsPage() {
     return () => {
       alive = false;
     };
-  }, [readRegistrationState]);
+  }, [readRegistrationState, stateVersion]);
 
   const loadFeed = useCallback(async () => {
     if (!user) return setItems([]);
@@ -133,11 +136,14 @@ function NewsPage() {
       .then(() => loadSubs());
   }, [user, courseKnown, myCourseId, mySubs, loadSubs]);
 
-  const signIn = async () => {
-    const res = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/news`,
-    });
-    if (res.error) toast.error("Не вдалося увійти через Google");
+  /** Leaving forgets this device, so the next entry goes through the registration code again. */
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    await forgetDeviceFn();
+    setMyCourseId(null);
+    setCourseKnown(false);
+    setMySubs([]);
+    setGateKey((k) => k + 1);
   };
 
   const toggle = async (courseId: string) => {
@@ -193,18 +199,20 @@ function NewsPage() {
         листом на вашу пошту Gmail.
       </p>
 
-      {!loading && !user && (
-        <div className="mt-6 rounded-2xl border border-border bg-card p-5">
-          <p className="mb-3">Щоб підписатися на оголошення, увійдіть через Google.</p>
-          <Button onClick={() => void signIn()}>Увійти через Google</Button>
-        </div>
+      {!loading && !isTeacher && (
+        <RegistrationGate
+          key={gateKey}
+          courses={courses.map((c) => ({ id: c.id, title: c.title, active: c.active }))}
+          loading={!hydrated}
+          onReady={() => setStateVersion((v) => v + 1)}
+        />
       )}
 
       {user && (
         <p className="mt-4 text-sm text-muted-foreground">
           Ви увійшли як <b>{user.email}</b>
           {isTeacher && " (викладач)"} ·{" "}
-          <button className="underline-offset-4 hover:underline" onClick={() => void supabase.auth.signOut()}>
+          <button className="underline-offset-4 hover:underline" onClick={() => void signOut()}>
             Вийти
           </button>
         </p>
