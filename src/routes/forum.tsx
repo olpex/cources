@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useContent } from "@/data/store";
 import { notifyNewThread, notifyReply, sendBroadcast } from "@/lib/forum.functions";
 import { getRegistrationState } from "@/lib/registration.functions";
+import { announcementSwitch } from "@/lib/announcement-lock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -141,6 +142,8 @@ function ForumPage() {
 
   const toggleSub = async (courseId: string) => {
     if (!user) return;
+    // The student's own course subscription is fixed on: no UI toggle (and no stray call) may remove it.
+    if (myCourseId && courseId === myCourseId) return;
     if (myCourseId && courseId !== myCourseId) {
       setError("Підписка на інший курс недоступна, поки ви навчаєтеся на своєму.");
       return;
@@ -163,8 +166,12 @@ function ForumPage() {
   };
 
   const unsubscribeAll = async () => {
-    if (!user || !confirm("Відписатися від усіх розсилок курсів?")) return;
-    await supabase.from("course_subscriptions").delete().eq("user_id", user.id);
+    if (!user) return;
+    const rest = subs.filter((id) => id !== myCourseId);
+    if (!rest.length) return;
+    if (!confirm("Відписатися від усіх розсилок курсів?")) return;
+    const q = supabase.from("course_subscriptions").delete().eq("user_id", user.id);
+    await (myCourseId ? q.neq("course_id", myCourseId) : q);
     void load();
   };
 
@@ -231,24 +238,27 @@ function ForumPage() {
                       </p>
                     );
                   }
+                  const own = !!myCourseId && c.id === myCourseId;
                   const locked = !!myCourseId && c.id !== myCourseId;
+                  const state = announcementSwitch(c.id, myCourseId, subs.includes(c.id));
                   return (
                     <label
                       key={c.id}
                       className={`flex items-center gap-3 text-sm ${locked ? "text-muted-foreground" : ""}`}
                     >
                       <Switch
-                        checked={locked ? false : subs.includes(c.id)}
-                        disabled={locked}
+                        checked={state.checked}
+                        disabled={state.disabled}
                         onCheckedChange={() => void toggleSub(c.id)}
                       />
                       {c.title}
+                      {own && <span className="text-xs text-muted-foreground">— ваш курс, підписка обов'язкова</span>}
                       {locked && <span className="text-xs">— недоступно</span>}
                     </label>
                   );
                 })}
               </div>
-              {subs.length > 0 && (
+              {subs.some((id) => id !== myCourseId) && (
                 <Button
                   variant="outline"
                   size="sm"

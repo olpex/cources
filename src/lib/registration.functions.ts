@@ -171,10 +171,35 @@ function setDeviceCookie(token: string) {
   });
 }
 
-/** Who is on this device right now, according to the cookie alone. */
+/** A student signed in with a Supabase session but without the device cookie
+ * (another browser, or the plain Google sign-in) still belongs to their course. */
+async function sessionStudentState() {
+  const auth = getRequestHeader("authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return { known: false as const };
+  const db = await admin();
+  const { data: who } = await db.auth.getUser(auth.slice(7));
+  const email = (who?.user?.email ?? "").toLowerCase();
+  if (!email) return { known: false as const };
+  const { data: reg } = await db
+    .from("student_registrations")
+    .select("email, course_id, full_name, status")
+    .eq("email", email)
+    .eq("status", "active")
+    .maybeSingle();
+  if (!reg) return { known: false as const };
+  return {
+    known: true as const,
+    role: "student" as const,
+    email: reg.email,
+    fullName: reg.full_name,
+    courseId: reg.course_id,
+  };
+}
+
 export const getRegistrationState = createServerFn({ method: "POST" }).handler(async () => {
+  // Who is on this device right now: the cookie first, the Supabase session as a fallback.
   const token = getCookie(DEVICE_COOKIE);
-  if (!token) return { known: false as const };
+  if (!token) return sessionStudentState();
   const db = await admin();
   const { data } = await db
     .from("student_devices")
@@ -183,7 +208,7 @@ export const getRegistrationState = createServerFn({ method: "POST" }).handler(a
     .maybeSingle();
   if (!data || data.revoked_at) {
     if (data) deleteCookie(DEVICE_COOKIE, { path: "/" });
-    return { known: false as const };
+    return sessionStudentState();
   }
   await db
     .from("student_devices")
