@@ -7,6 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { StudentKickMonitor } from "@/components/StudentKickMonitor";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -140,6 +141,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" />
+      <StudentKickMonitor />
     </QueryClientProvider>
   );
 }
