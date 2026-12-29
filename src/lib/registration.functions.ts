@@ -529,6 +529,46 @@ export type StudentRow = {
   ended_at: string | null;
 };
 
+/** Find a Supabase auth user's id by email (listUsers is paged). */
+async function findUserIdByEmail(db: AdminDb, email: string) {
+  const want = email.toLowerCase();
+  for (let page = 1; page <= 25; page++) {
+    const { data: list } = await db.auth.admin.listUsers({ page, perPage: 200 });
+    const users = list?.users ?? [];
+    const id = users.find((u) => (u.email ?? "").toLowerCase() === want)?.id ?? null;
+    if (id) return id;
+    if (users.length < 200) break;
+  }
+  return null;
+}
+
+/**
+ * Remove every trace of a student's live access: the registration (this
+ * course when `courseId` is given, every course otherwise), the announcement
+ * subscription, every device cookie and the Supabase auth user itself.
+ * Deleting the auth user invalidates the JWT the student's browser keeps, so
+ * an already-open tab is signed out on its next request instead of being left
+ * logged in with cached content.
+ *
+ * Teachers are never passed here — their own login must survive.
+ */
+async function revokeEmailAccess(db: AdminDb, email: string, courseId?: string) {
+  const normalized = email.toLowerCase();
+  const regQuery = db
+    .from("student_registrations")
+    .update({ status: "revoked", ended_at: new Date().toISOString() })
+    .eq("email", normalized);
+  if (courseId) regQuery.eq("course_id", courseId);
+  await regQuery;
+  await db.from("announcement_subscriptions").delete().eq("email", normalized);
+  await db.from("student_devices").delete().eq("email", normalized);
+  const userId = await findUserIdByEmail(db, normalized);
+  if (userId) {
+    const { error } = await db.auth.admin.deleteUser(userId);
+    if (error) console.error("delete student auth user failed", email, error.message);
+  }
+}
+
 /** Everyone ever registered for a course, with current state. */
 export const listCourseStudents = createServerFn({ method: "POST" })
   .inputValidator((d: { courseId: string }) => d)
@@ -556,16 +596,7 @@ export const revokeStudent = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .maybeSingle();
     if (!row) throw new Error("Студента не знайдено.");
-    await db
-      .from("student_registrations")
-      .update({ status: "revoked", ended_at: new Date().toISOString() })
-      .eq("id", data.id);
-    await db.from("announcement_subscriptions").delete().eq("email", row.email).eq("course_id", row.course_id);
-    await db
-      .from("student_devices")
-      .update({ revoked_at: new Date().toISOString() })
-      .eq("email", row.email)
-      .eq("course_id", row.course_id);
+    await revokeEmailAccess(db, row.email, row.course_id);
     return { ok: true };
   });
 
@@ -587,7 +618,14 @@ export const blockStudent = createServerFn({ method: "POST" })
       .eq("id", data.id);
     await db.from("forum_bans").upsert({ email: row.email, reason: (data.reason ?? "").slice(0, 500) });
     await db.from("announcement_subscriptions").delete().eq("email", row.email);
-    await db.from("student_devices").update({ revoked_at: new Date().toISOString() }).eq("email", row.email);
+    await db.from("student_devices").delete().eq("email", row.email);
+    // Kill the Supabase auth user so the student is signed out on every device,
+    // not just on the browser that just reloaded.
+    const userId = await findUserIdByEmail(db, row.email);
+    if (userId) {
+      const { error } = await db.auth.admin.deleteUser(userId);
+      if (error) console.error("delete blocked student auth user failed", row.email, error.message);
+    }
     return { ok: true };
   });
 
@@ -621,11 +659,53 @@ export const revokeAllStudents = createServerFn({ method: "POST" })
       .eq("course_id", data.courseId)
       .eq("status", "active");
     await db.from("announcement_subscriptions").delete().eq("course_id", data.courseId);
-    await db
-      .from("student_devices")
-      .update({ revoked_at: now })
-      .eq("course_id", data.courseId);
+    await db.from("student_devices").delete().eq("course_id", data.courseId);
+    // Sign every affected student out on all their devices by deleting the
+    // Supabase auth users (their open tabs die on the next request).
+    for (const email of rows ?? []) {
+      const userId = await findUserIdByEmail(db, email.email);
+      if (userId) {
+        const { error } = await db.auth.admin.deleteUser(userId);
+        if (error)
+          console.error("delete revoked student auth user failed", email.email, error.message);
+      }
+    }
     return { ok: true, count: rows?.length ?? 0 };
+  });
+
+/**
+ * Remove one announcement subscriber from the course: revoke their registration
+ * and sign them out everywhere. Teacher emails are skipped — the teacher's own
+ * subscription is not a student registration and must not be deleted.
+ */
+export const revokeSubscriber = createServerFn({ method: "POST" })
+  .inputValidator((d: { email: string; courseId: string }) => d)
+  .handler(async ({ data }) => {
+    await requireTeacher();
+    const db = await admin();
+    if (await isTeacherEmail(normalizeEmail(data.email)))
+      throw new Error("Викладача не можна видалити.");
+    await revokeEmailAccess(db, data.email, data.courseId);
+    return { ok: true };
+  });
+
+/** End the course for every non-teacher subscriber at once. */
+export const revokeAllSubscribers = createServerFn({ method: "POST" })
+  .inputValidator((d: { courseId: string }) => d)
+  .handler(async ({ data }) => {
+    await requireTeacher();
+    const db = await admin();
+    const { data: subs } = await db
+      .from("announcement_subscriptions")
+      .select("email")
+      .eq("course_id", data.courseId);
+    let revoked = 0;
+    for (const s of subs ?? []) {
+      if (await isTeacherEmail(s.email)) continue;
+      await revokeEmailAccess(db, s.email, data.courseId);
+      revoked += 1;
+    }
+    return { ok: true, count: revoked };
   });
 
 /** Everyone subscribed to course announcements, with the day they joined. */

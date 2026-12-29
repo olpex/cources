@@ -7,7 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useContent } from "@/data/store";
 import { publishAnnouncement } from "@/lib/forum.functions";
-import { forgetDevice, getRegistrationState, listAnnouncementSubscribers } from "@/lib/registration.functions";
+import {
+  forgetDevice,
+  getRegistrationState,
+  listAnnouncementSubscribers,
+  revokeSubscriber,
+  revokeAllSubscribers,
+} from "@/lib/registration.functions";
 import { announcementSwitch } from "@/lib/announcement-lock";
 import { RegistrationGate } from "@/components/RegistrationGate";
 import { kyivStamp } from "@/lib/kyiv-time";
@@ -397,6 +403,8 @@ function Subscribers({ courses }: { courses: { id: string; title: string }[] }) 
   const [subs, setSubs] = useState<Sub[]>([]);
   const [show, setShow] = useState(false);
   const fetchSubs = useServerFn(listAnnouncementSubscribers);
+  const revokeOne = useServerFn(revokeSubscriber);
+  const revokeMany = useServerFn(revokeAllSubscribers);
   const load = useCallback(async () => {
     try {
       const res = await fetchSubs();
@@ -410,14 +418,30 @@ function Subscribers({ courses }: { courses: { id: string; title: string }[] }) 
   }, [show, load]);
 
   const unsub = async (s: Sub) => {
-    if (!confirm(`Відписати ${s.email} від оголошень курсу?`)) return;
-    await supabase.from("announcement_subscriptions").delete().eq("id", s.id);
-    void load();
+    const courseTitle = courses.find((c) => c.id === s.course_id)?.title ?? "курс";
+    if (
+      !confirm(
+        `Видалити ${s.email} з курсу «${courseTitle}» й викинути з платформи? Студент більше не зможе зайти цей курс.`,
+      )
+    )
+      return;
+    try {
+      await revokeOne({ data: { email: s.email, courseId: s.course_id } });
+      toast.success("Студента видалено з курсу, його сесію завершено");
+      void load();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Не вдалося видалити студента");
+    }
   };
   const unsubAll = async (courseId: string, title: string, n: number) => {
-    if (!confirm(`Відписати всіх (${n}) від оголошень курсу «${title}»?`)) return;
-    await supabase.from("announcement_subscriptions").delete().eq("course_id", courseId);
-    void load();
+    if (!confirm(`Видалити всіх (${n}) студентів з курсу «${title}» й викинути їх з платформи?`)) return;
+    try {
+      const res = await revokeMany({ data: { courseId } });
+      toast.success(`Видалено й викинуто ${res?.count ?? 0} студентів`);
+      void load();
+    } catch {
+      toast.error("Не вдалося видалити студентів");
+    }
   };
 
   return (
